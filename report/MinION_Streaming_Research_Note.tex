@@ -1,178 +1,33 @@
 % !TeX program = lualatex
-\documentclass[11pt,a4paper]{article}
-\usepackage[margin=1.9cm]{geometry}
-\usepackage{fontspec,microtype,graphicx,booktabs,tabularx,amsmath,fancyhdr,xcolor}
-\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
-\definecolor{inkblue}{HTML}{164561}
-\hypersetup{urlcolor=inkblue,pdftitle={From MinION current to a streaming chip budget},pdfauthor={Reza Aliasgari Renani}}
-\pagestyle{fancy}
-\fancyhf{}
-\lhead{\small York University PhD research discussion}
-\rhead{\small Reza Aliasgari Renani}
-\rfoot{\thepage}
-\setlength{\headheight}{14pt}
+
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage[hmargin=1.9cm,vmargin=1.65cm]{geometry}
+\usepackage{hyperref}
+
+%----------- DOCUMENT SETTINGS -----------
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue,
+  pdftitle={From MinION current to a streaming chip},
+  pdfauthor={Reza Aliasgari Renani}
+}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.6em}
-\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\newcommand{\sectiontitle}[1]{{\LARGE\bfseries\color{inkblue}#1\par}\medskip}
+\setlength{\parskip}{0.45em}
+\setlist[itemize]{leftmargin=*,nosep}
+\newcommand{\question}[1]{{\small\itshape #1\par}}
+\makeatletter
+\renewcommand*{\l@section}{\@dottedtocline{1}{0em}{1.5em}}
+\makeatother
+
 \begin{document}
 
-\sectiontitle{From MinION current to a streaming chip budget}
-{\large Technical note for Prof.\ Sebastian Magierowski\par}
-Reza Aliasgari Renani \hfill 29 November 2026
+\input{MinION_Streaming_Research_Note_Body}
 
-\textbf{Result.} A full 512-channel MinION stream contains \textbf{32.768 Mbit/s at 4 kHz} or \textbf{40.960 Mbit/s at 5 kHz} of uncompressed 16-bit current samples. An archived run shows how MinKNOW labels the continuous waveform. At 5 kHz, one reference neural basecaller would require about \textbf{193 GMAC/s} if all samples reached it, allowing for nominal chunk overlap.
-
-\subsection*{1. Data arriving at a hypothetical digital chip}
-Define the input just after digitization and transport decoding, before any read selection. Assume the chip receives every sample from all 512 recording channels.
-
-\begin{tabularx}{\linewidth}{@{}R{0.25\linewidth}R{0.22\linewidth}Y@{}}
-\toprule
-Quantity & Value & Basis \\
-\midrule
-Recording channels & 512 & ONT documents 2,048 wells and four-to-one multiplexing. Each channel selects one well at a time. \\
-Samples per channel & 4,000 or 5,000/s & ONT documents both rates. The archived trace on page 2 is 4 kHz. The AI model on page 4 takes 5 kHz input. \\
-Sample representation & 16 bits & The uncalibrated MinKNOW API returns 16-bit integers. The archived samples are also signed 16-bit integers. \\
-\bottomrule
-\end{tabularx}
-
-\[
-\text{samples/s}=N_{\rm ch} f_s,\qquad
-\text{payload bits/s}=N_{\rm ch} f_s b .
-\]
-\begin{tabularx}{\linewidth}{@{}lYYY@{}}
-\toprule
-Case & All-channel sample rate & Payload & Per-channel interval \\
-\midrule
-4 kHz & 2.048 million/s & 32.768 Mbit/s, or 4.096 MB/s & 250 $\mu$s \\
-5 kHz & 2.560 million/s & 40.960 Mbit/s, or 5.120 MB/s & 200 $\mu$s \\
-\bottomrule
-\end{tabularx}
-
-For example, $512 \times 5{,}000 \times 16=40{,}960{,}000$ bit/s. MB/s here uses decimal bytes. This input budget covers open-pore and strand signal alike and excludes channel IDs, timestamps, device status and bus overhead. Actual USB traffic, compressed file sizes and physical ADC resolution need separate evidence.
-
-At 5 kHz a complete set of 512 samples arrives every 200 $\mu$s on average. A shared 100 MHz block has roughly 39 cycles per aggregate sample on average. Input bursts can still overflow a small FIFO when long-term throughput is adequate.
-
-{\small Sources: \href{https://nanoporetech.com/document/hardware}{ONT MinION hardware, flow-cell ASIC};
-\href{https://nanoporetech.com/support/software/MinKNOW/post-run-options/how-do-i-check-if-my-pod5-file-was-generated-using-the-4-khz-or-5-khz-sampling-rate}{ONT 4/5 kHz sampling-rate guide};
-\href{https://github.com/nanoporetech/minknow_api/blob/13cc898f35d107ae58e2c865f8d844fda0d84886/proto/minknow_api/data.proto\#L330}{MinKNOW API signal representation}.}
-
-\newpage
-\sectiontitle{2. What the current looks like}
-A voltage across the nanopore drives ionic current. An open pore has a baseline with fluctuations. When DNA occupies the pore, nearby bases influence the current together. Even an idle pore keeps generating samples, and a useful strand signal still contains noise.
-
-\begin{center}
-\includegraphics[width=\linewidth]{minion_waveform.png}
-\end{center}
-
-\textbf{Figure 1. Measured current, MinION channel 450.} The colours are MinKNOW's archived segment labels. Panel A shows a transition from an open pore through a short adapter segment. The software labels the following interval unavailable before it labels the signal as strand. Panel B shows individual samples spaced 250 $\mu$s apart. Time zero is the end of the recorded open-pore label at sample 3,366,534. The drop is roughly 100 pA. The labels are software outputs, and an apparent transition in the waveform need not coincide with the start of a basecalled read.
-
-\textbf{Provenance.} I extracted channel 450, samples 2,880,000 through 3,839,999, from the public 2017 human reference DNA recording used in the BulkVis study. This is 960,000 samples, or 240 seconds at the recorded 4 kHz. The software version in the file is MinKNOW 1.5.0-rc4. Calibration and labels come from the recording:
-\[
- I_{\rm pA}=(\mathrm{ADC}+6)\times \frac{1477.17}{8192}.
-\]
-The calibration is 0.18032 pA per ADC count for this channel. The sample values, calibration and segment labels are included in \texttt{channel450\_capture.npz}.
-
-{\small Sources: \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC6596899/}{Payne et al., BulkVis, doi:10.1093/bioinformatics/bty841};
-\href{https://s3.amazonaws.com/nanopore-human-wgs/bulkfile/PLSP57501_20170308_FNFAF14035_MN16458_sequencing_run_NOTT_Hum_wh1rs2_60428.fast5}{original bulk FAST5, 22.63 GB};
-\href{https://github.com/nanoporetech/minknow_api/blob/13cc898f35d107ae58e2c865f8d844fda0d84886/proto/minknow_api/device.proto\#L124}{ONT ADC-to-current calibration}.}
-
-\newpage
-\sectiontitle{3. What MinKNOW does before basecalling}
-The recording contains \texttt{/Meta/User/analysis\_conf}. These are settings from that archive. A current MinKNOW installation can use different settings.
-
-\begin{tabularx}{\linewidth}{@{}R{0.22\linewidth}Y@{}}
-\toprule
-Step & Evidence from the archived configuration \\
-\midrule
-Detect events & Continuous multi-window t-statistic detection. Window settings of 10 and 20 samples are 2.5 and 5 ms per window at 4 kHz. The thresholds are 4.13 and 3.78 in t-statistic units. An ONT patent describes finding peaks in a statistic that compares adjacent windows. \\
-Set segment boundaries & Transition mode, lookback of three, and breaks configured at 250 events, one second, or a multiplex change. Intermediate boundaries can therefore occur within a continuous strand. \\
-Classify signal & Ordered rules compare local median current, variability, spread and dwell time. For example, the pore rule tests a local median between 160 and 280 pA along with limits on variation and range. Whole-segment classification is modal and the selected class is strand. \\
-Route and prepare & The archived basecaller enable flag is false. The modern API distinguishes file selection, live read delivery and basecalling. Dorado performs scaling and trimming on read signals before neural inference. Device feedback can select a different well. \\
-\bottomrule
-\end{tabularx}
-
-\textbf{Simple streaming experiment.} I used the first 120 s to set a current threshold halfway between the pore and strand medians (157.15 pA). A trailing mean below that threshold marks a sample as a candidate. I evaluated the next 120 s, using only samples available at each decision. The score is agreement with historical labels. In the held-out period, 31,854 samples were labelled pore, 355,014 strand, and 93,132 other. The last group is omitted from the two error rates.
-
-\begin{center}
-\begin{tabular}{@{}rrrr@{}}
-\toprule
-Samples in mean & Window at 4 kHz & Pore flagged as strand & Strand missed \\
-\midrule
-1   & 0.25 ms & 0.101\% & 0.0003\% \\
-16  & 4 ms    & 0.182\% & 0 \\
-64  & 16 ms   & 0.418\% & 0 \\
-128 & 32 ms   & 0.841\% & 0 \\
-512 & 128 ms  & 3.412\% & 0.1045\% \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-Longer windows include more past signal. In this excerpt they can carry a strand decision into an open-pore interval, increasing false forwards. This rule is a baseline for comparison with archived labels. Its scores do not establish MinKNOW equivalence or basecalling accuracy. A chip could add the newest sample and subtract the oldest using a per-channel ring buffer. At 5 kHz, storing 128 signed 16-bit samples for each of 512 channels requires 128 KiB before labels, accumulators and queues.
-
-{\small Sources: \href{https://patents.google.com/patent/US12437184B2/en}{ONT event detection patent, Fig.\ 2};
-\href{https://github.com/nanoporetech/minknow_api/blob/13cc898f35d107ae58e2c865f8d844fda0d84886/proto/minknow_api/analysis_configuration.proto\#L199}{MinKNOW analysis API};
-\href{https://software-docs.nanoporetech.com/dorado/latest/basecaller/basecall_overview/\#signal-pre-processing}{Dorado signal preparation}.}
-
-\newpage
-\sectiontitle{4. How much work would the AI do?}
-I inspected the official model archive for \texttt{dna\_r10.4.1\_e8.2\_400bps\_fast@v5.2.0}, a 5 kHz DNA basecaller. This is a compute-sizing case. The waveform on page 2 is from a different, older sequencing setup.
-
-\begin{tabularx}{\linewidth}{@{}R{0.28\linewidth}YR{0.20\linewidth}@{}}
-\toprule
-Layer & Dense multiply-accumulate count & MACs per raw sample \\
-\midrule
-Convolution 1 & $1\times16\times5$, stride 1 & 80 \\
-Convolution 2 & $16\times16\times5$, stride 1 & 1,280 \\
-Convolution 3 & $16\times96\times19$ per reduced-rate step, stride 6 & 4,864 \\
-Five 96-unit LSTMs & Five times $4\times96\times(96+96)$ per step. Each gate uses input and recurrent terms. & 61,440 \\
-Learned CRF projection & $96\times256$ per reduced-rate step & 4,096 \\
-\midrule
-Total & Dense matrix and convolution arithmetic & 71,760 \\
-\bottomrule
-\end{tabularx}
-
-With every sample forwarded, $2.56$ million samples/s times $71{,}760$ MACs/sample is \textbf{183.71 GMAC/s}. The configuration nominally uses 10,000-sample chunks with 500 samples of overlap. Using an advance of 9,500 samples gives
-\[
- 183.7056\ \mathrm{GMAC/s}\times\frac{10{,}000}{9{,}500}
- \approx \mathbf{193.37\ GMAC/s}.
-\]
-This is about 387 GOPS when a multiply and an add count as two operations. The layer count excludes activation functions, normalization, decoding, memory, I/O and control. Actual cost also depends on chunk alignment, padding, batching and implementation.
-
-\subsection*{The deadline depends on the stage}
-Acquisition and preparation must keep up with all 2.56 million input samples/s. The basecaller must keep up with the rate after preparation. If half of the raw sample volume were forwarded, the nominal neural arithmetic would be about 97 GMAC/s, assuming the same overlap and ignoring padding effects. The fraction forwarded must be measured and can vary over time and by channel.
-
-A 10,000-sample model chunk spans two seconds at 5 kHz. Forward and reverse LSTM layers alternate, so the order and amount of context matter. Waiting for chunks, queueing, execution and decoding all contribute to delay. A separate deadline is needed for decisions that change how the instrument operates. Buffering can absorb bursts. A sustained gap between arrival and service rates eventually fills the buffer.
-
-One full nominal chunk on each of 512 channels would occupy 10.24 MB at 16 bits, before weights or activations. That is a buffering scenario. A different scheduling scheme must establish how it controls occupancy and delay.
-
-{\small Sources: \href{https://software-docs.nanoporetech.com/dorado/latest/models/list/}{Dorado model list};
-\href{https://cdn.oxfordnanoportal.com/software/analysis/dorado/dna_r10.4.1_e8.2_400bps_fast@v5.2.0.zip}{pinned Dorado model archive}. Its configuration accompanies the note.}
-
-\newpage
-\sectiontitle{5. Power, silicon area and a fair benchmark}
-An illustrative 50 mW \emph{digital processing} budget at 2.56 million incoming samples/s is 19.5 nJ per raw sample. At the full-input Dorado workload, it permits only 0.259 pJ per dense MAC if the whole budget goes to that work. The allowance is smaller after memory, preprocessing, control and I/O. These are design targets to test.
-
-\begin{tabularx}{\linewidth}{@{}R{0.19\linewidth}R{0.36\linewidth}Y@{}}
-\toprule
-Reference & Published result & What it establishes \\
-\midrule
-York mobile genomics SoC (2025) & GF 22 nm, 5 mm$^2$ including pads, 700 KB SRAM, a $4\times4$ array, and about 50 mW peak at 250 MHz. Its CNN ran about 15 times faster with acceleration and still fell short of real-time acquisition. & Closest lab baseline. Assuming one MAC per cell per cycle, the array's ideal peak is 4 GMAC/s, about 48 times below the nominal Dorado count. This is an analytical comparison across different models. \\
-York HMM accelerator (2026) & 2.6 million segmented events/s at 200 MHz, 20.2 mW on the digital core and accelerator supply. & Measured low-power event-domain decoding. Segmented events and raw samples are different workloads. \\
-Jetson Xavier NX (2021) & 3.83 million raw samples/s with Guppy Fast on earlier R9.4.1 data, in a 10 W configured mode. & An earlier GPU kept pace at a much larger power budget. A fair comparison would use the same model, data, quality and power boundary. \\
-\bottomrule
-\end{tabularx}
-
-At 5 mm$^2$, the nominal full-input reference would demand about 38.7 sustained GMAC/s/mm$^2$. The research question is whether early screening and data reuse can keep up with the instrument within a small power and area budget while preserving read quality.
-
-\textbf{Experiment that would establish the claim.} Replay a timed, labelled multichannel signal. Record sample loss, false rejection of useful signal, retained sample fraction, decision delay, queue occupancy, and downstream basecalling accuracy. Compare power, sustained samples/s and area against a baseline at matched quality. To verify modern MinKNOW routing, use a compatible replay or lab run. Capture the active detection, writer and basecaller configuration, then match the raw sample indices and read IDs to the basecaller outputs. The public API documents playback and exposes these settings. This note establishes historical configuration and labels. Current live routing still needs verification.
-
-\textbf{Reproduction.} The README gives the commands to reproduce the results from the inputs in \path{other/}. The source FAST5 stores ADC values and calibration in \path{/Raw/Channel_450}, labels in \path{/IntermediateData/Channel_450/Reads}, and settings in \path{/Meta/User/analysis_conf}.
-
-{\small Sources:
-\href{https://arxiv.org/html/2510.09339v1\#S3}{Magierowski et al., MWSCAS 2025, Section III};
-\href{https://arxiv.org/html/2510.08940v1\#S5}{Beyene et al., measured HMM accelerator};
-\href{https://iccs-meeting.org/archive/iccs2021/papers/127450487.pdf}{Grzesik et al., Jetson benchmark};
-\href{https://github.com/nanoporetech/minknow_api/blob/13cc898f35d107ae58e2c865f8d844fda0d84886/proto/minknow_api/acquisition.proto\#L1015}{ONT playback API}.}
 \end{document}

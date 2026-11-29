@@ -1,0 +1,94 @@
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+
+%----------- INPUT RATE -----------
+\section{Input rate}
+
+\question{How many bits reach the chip per second, and why?}
+
+\begin{itemize}
+\item \textbf{Assumption.} All 512 channels send every current sample as a 16-bit integer. At 5~kHz, the raw payload is $512 \times 5{,}000 \times 16 = 40{,}960{,}000$ bits/s before transport overhead.\footnote{\href{https://nanoporetech.com/document/hardware}{MinION hardware}, \href{https://nanoporetech.com/support/software/MinKNOW/post-run-options/how-do-i-check-if-my-pod5-file-was-generated-using-the-4-khz-or-5-khz-sampling-rate}{Sampling rates}, \href{https://github.com/nanoporetech/minknow_api/blob/13cc898f35d107ae58e2c865f8d844fda0d84886/proto/minknow_api/data.proto\#L330}{MinKNOW raw sample format}.}
+\end{itemize}
+
+{\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Rate per channel & Samples/s across 512 channels & Raw data rate \\
+\midrule
+4 kHz & 2.048 million & 32.768 Mbit/s \\
+5 kHz & 2.560 million & 40.960 Mbit/s \\
+\bottomrule
+\end{tabular}
+\par}
+
+%----------- RECORDED SIGNAL -----------
+\section{Recorded signal}
+
+\question{What does the raw current signal look like?}
+
+The stream carries digitized ionic current. Extracting 240 seconds from channel 450 of the MinION run used in the BulkVis study gives 960,000 samples at 4~kHz, spaced 250~$\mu$s apart. The recorded channel calibration converts the readings to picoamps.\footnote{\href{https://doi.org/10.1093/bioinformatics/bty841}{BulkVis paper}, \href{https://s3.amazonaws.com/nanopore-human-wgs/bulkfile/PLSP57501_20170308_FNFAF14035_MN16458_sequencing_run_NOTT_Hum_wh1rs2_60428.fast5}{Original FAST5 recording}.}
+
+{\centering\includegraphics[width=0.72\linewidth]{minion_waveform.png}\par}
+
+{\small\textbf{Figure 1.} The open-pore current sits near 210~pA. During the strand interval, the ionic current is lower and varies as DNA moves through the pore. Shading shows the MinKNOW labels. Time zero marks the end of the open-pore label.\par}
+
+%----------- STREAMING PREPARATION -----------
+\section{Streaming preparation}
+
+\question{How does MinKNOW prepare the signal as it arrives?}
+
+\begin{itemize}
+\item \textbf{Detect changes.} The archived MinKNOW run used 10- and 20-sample windows (2.5 and 5~ms). Oxford Nanopore's published detector compares adjacent windows with a t-statistic to find changes in current.
+\item \textbf{Classify the signal.} The saved rules use current level, variation, and duration. For example, the open-pore rule checks for a median between 160 and 280~pA and limits on variation. The public API also documents tracking the open-pore level with a weighted moving average.
+\item \textbf{Select and prepare reads.} The live-read API can restrict delivery to reads whose first chunk matches a requested class. MinKNOW supports live Dorado basecalling. Dorado scales and trims the read signal before inference.
+\end{itemize}
+
+{\small\href{https://patents.google.com/patent/US12437184B2/en}{Event detection (Fig.\ 2)}, \href{https://github.com/nanoporetech/minknow_api/blob/13cc898f35d107ae58e2c865f8d844fda0d84886/proto/minknow_api/analysis_configuration.proto\#L370}{Classification settings}, \href{https://github.com/nanoporetech/minknow_api/blob/13cc898f35d107ae58e2c865f8d844fda0d84886/proto/minknow_api/data.proto\#L620}{Live reads API}, \href{https://nanoporetech.com/document/experiment-companion-minknow}{MinKNOW guide}, \href{https://software-docs.nanoporetech.com/dorado/latest/basecaller/basecall_overview/}{Dorado signal prep}.\par}
+
+\newpage
+
+\subsection*{Moving-average baseline}
+
+The archived run had live basecalling disabled. A live run or compatible replay with basecalling enabled would be needed to measure which samples reach Dorado, how much input is retained, and the delay.
+
+The first 120 seconds give a threshold of 157.15~pA halfway between the open-pore and strand medians. On the next 120 seconds, the average of the latest samples is compared with that threshold. The baseline flags possible strand signal below the threshold. The table compares the output with MinKNOW's saved labels for 31,854 open-pore samples and 355,014 strand samples.
+
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Window (samples) & Window (ms) & Open-pore samples flagged & Strand samples missed \\
+\midrule
+1   & 0.25 & 32    & 1 \\
+16  & 4    & 58    & 0 \\
+64  & 16   & 133   & 0 \\
+128 & 32   & 268   & 0 \\
+512 & 128  & 1,087 & 371 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+On this channel, the 4~ms window kept all strand-labelled samples and let 58 open-pore samples through. The 128~ms window also missed strand samples. \href{https://github.com/rezaaliasgarirenani/ai_dna_sequencer}{Analysis code and results}.
+
+%----------- BASECALLER WORKLOAD -----------
+\section{Basecaller workload and timing}
+
+\question{How much work must the basecaller do, and how fast?}
+
+\begin{itemize}
+\item \textbf{Work.} Counting the multiply-accumulates (MACs) in Dorado Fast v5.2.0 gives 71,760~MACs per input sample. With 10,000-sample chunks and 500 samples of overlap, forwarding the full 5~kHz stream would give\footnote{\href{https://software-docs.nanoporetech.com/dorado/latest/models/list/}{Dorado model list}, \href{https://cdn.oxfordnanoportal.com/software/analysis/dorado/dna_r10.4.1_e8.2_400bps_fast@v5.2.0.zip}{Fast v5.2.0 model archive}.}
+\[
+2.56 \times 10^6\ \text{samples/s} \times 71{,}760\ \text{MACs/sample}
+  \times \frac{10{,}000}{9{,}500}
+  \approx \mathbf{193}\ \text{billion MACs/s}.
+\]
+\item \textbf{Speed.} Screening must keep up with all 2.56 million samples/s. The basecaller must sustain the rate that gets through. A chunk covers two seconds per channel at 5~kHz. Buffering, processing, and decoding add delay.
+\end{itemize}
+
+%----------- POWER AND COMPARISON -----------
+\section{Power and comparison}
+
+\question{What power is available, and how should performance be judged?}
+
+\begin{itemize}
+\item \textbf{Power.} The digital budget depends on the required battery life and the rest of the instrument's power draw. Dividing that budget by 2.56 million samples/s gives the available energy per input sample. York's 2025 SoC reported about 50~mW peak at 250~MHz, with accelerated basecalling still below the acquisition rate.\footnote{\href{https://arxiv.org/html/2510.09339v1\#S3}{Sequencing on Silicon, Section III}.}
+\item \textbf{Challenge.} A small SoC has to keep pace with all channels while leaving enough memory bandwidth and compute for bursts of strand signal. A matched benchmark would compare sustained samples/s, decision delay, energy per sample, and throughput per square millimetre at comparable read yield and accuracy.
+\end{itemize}
