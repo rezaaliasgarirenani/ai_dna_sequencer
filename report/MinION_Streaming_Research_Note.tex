@@ -168,7 +168,7 @@ At 5 mm$^2$, the nominal full-input reference would demand about 38.7 sustained 
 
 \textbf{Experiment that would establish the claim.} Replay a timed, labelled multichannel signal. Record sample loss, false rejection of useful signal, retained sample fraction, decision delay, queue occupancy, and downstream basecalling accuracy. Compare power, sustained samples/s and area against a baseline at matched quality. To verify modern MinKNOW routing, use a compatible replay or lab run. Capture the active detection, writer and basecaller configuration, then match the raw sample indices and read IDs to the basecaller outputs. The public API documents playback and exposes these settings. This note establishes historical configuration and labels. Current live routing still needs verification.
 
-\textbf{Reproduction.} The README gives the commands to reproduce the results from the inputs in \path{third_party/}. The source FAST5 stores ADC values and calibration in \path{/Raw/Channel_450}, labels in \path{/IntermediateData/Channel_450/Reads}, and settings in \path{/Meta/User/analysis_conf}.
+\textbf{Reproduction.} The README gives the commands to reproduce the results from the inputs in \path{other/}. The source FAST5 stores ADC values and calibration in \path{/Raw/Channel_450}, labels in \path{/IntermediateData/Channel_450/Reads}, and settings in \path{/Meta/User/analysis_conf}.
 
 {\small Sources:
 \href{https://arxiv.org/html/2510.09339v1\#S3}{Magierowski et al., MWSCAS 2025, Section III};

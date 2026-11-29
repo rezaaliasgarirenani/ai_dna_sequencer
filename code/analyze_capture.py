@@ -13,7 +13,7 @@ root = Path(__file__).resolve().parents[1]
 data = root / "data"
 report = root / "report"
 
-with np.load(root / "third_party" / "channel450_capture.npz") as capture:
+with np.load(root / "other" / "channel450_capture.npz") as capture:
     adc = capture["adc"]
     rate = float(capture["sample_rate"])
     origin = int(capture["start_sample"])

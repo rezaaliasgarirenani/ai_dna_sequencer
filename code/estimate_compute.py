@@ -3,8 +3,8 @@
 from pathlib import Path
 import tomllib
 
-third_party = Path(__file__).resolve().parents[1] / "third_party"
-config = tomllib.loads((third_party / "dorado_fast_v5.2.0.toml").read_text())
+other = Path(__file__).resolve().parents[1] / "other"
+config = tomllib.loads((other / "dorado_fast_v5.2.0.toml").read_text())
 channels = 512
 rate = config["run_info"]["sample_rate"]
 chunk = config["basecaller"]["chunksize"]
