@@ -1,0 +1,51 @@
+%----------- APPLICATION HEADING -----------
+{\setstretch{1.0}
+\setlength{\parskip}{0pt}
+\noindent
+\begin{minipage}[t]{0.32\textwidth}
+\vspace{0pt}
+\raggedright\strut York University
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.34\textwidth}
+\vspace{0pt}
+\centering\strut Reza Aliasgari Renani
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\vspace{0pt}
+\raggedleft\strut Statement of Interest
+\end{minipage}
+\par\vspace{3pt}
+\noindent\rule{\textwidth}{0.5pt}
+\par\vspace{6pt}
+{\centering\fontsize{16}{19.2}\selectfont\bfseries SoCs for Mobile AI-Powered Health Solutions\par}
+\vspace{9pt}
+\noindent
+\begin{minipage}[t]{0.44\textwidth}
+\raggedright Lassonde School of Engineering
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.54\textwidth}
+\raggedleft Prospective supervisor: Prof.\ S. Magierowski
+\end{minipage}
+\par}
+\vspace{0.3em}
+
+%----------- RESEARCH OBJECTIVE -----------
+Mobile artificial intelligence (AI) systems must process continuous sensor streams within tight power and silicon area budgets. My research objective is to design energy-efficient systems-on-chip (SoCs) for these workloads, with portable nanopore DNA sequencers as the first possible application of such devices.
+
+%----------- PREVIOUS EXPERIENCE -----------
+My research experience includes semiconductor device characterization and digital hardware design. I conducted electrical characterization experiments on irradiated semiconductor devices, mainly metal-oxide-semiconductor (MOS) structures, using MATLAB applications I developed to automate the measurements. During my Master's studies, I worked on Verilog implementations of image processing pipelines, verified them using software reference models and testbenches based on the Universal Verification Methodology (UVM), and validated them on field-programmable gate arrays (FPGAs). I want to continue my research on mobile AI hardware for health and biology during my PhD in York University's Department of Electrical Engineering and Computer Science under the supervision of Prof.\ Magierowski.
+
+%----------- RESEARCH ALIGNMENT -----------
+Prof.\ Magierowski's group designs compact systems that combine sensor electronics with digital processing. I want to design the hardware that processes those signals in real time. One question is which tasks can run on a processor and which need dedicated circuits to keep pace. Passing data directly between processing stages could save energy by reducing trips to external memory.
+
+%----------- SIGNAL PROCESSING -----------
+In nanopore sequencing, a channel keeps recording current even when no DNA is passing through the pore. With many channels producing samples at once, screening these stretches early can save work at the basecaller. A brief spike can resemble the start of a read, so it helps to check whether the change persists across several samples. Replaying recorded traces with different window lengths would show how often a statistical rule misses reads or mistakes noise for a read, and how long it takes to decide.
+
+%----------- HARDWARE DESIGN -----------
+Oxford Nanopore's MinKNOW provides a reference for preparing signals as they arrive. A 512-channel MinION at 5~kHz produces 2.56 million 16-bit samples per second, or about 41~Mbit/s. At full input, I estimate Dorado Fast v5.2.0 requires about 193 billion multiply-accumulates per second. Register-transfer level (RTL) prototypes can test how early screening, shared arithmetic, and on-chip buffering affect the workload and throughput.
+
+%----------- EVALUATION -----------
+A 50~mW digital power target allows about 20~nJ per input sample. At comparable read retention and basecalling accuracy, I would measure sustained throughput per square millimetre and test which design choices transfer to other streaming AI systems, including those in vehicles.

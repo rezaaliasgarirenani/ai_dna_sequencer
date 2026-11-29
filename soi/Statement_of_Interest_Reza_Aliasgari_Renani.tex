@@ -1,0 +1,51 @@
+% !TeX program = lualatex
+
+\documentclass[a4paper,12pt]{article}
+
+\usepackage{fontspec}
+\usepackage[english]{babel}
+\usepackage[version=4]{mhchem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[nopatch=footnote]{microtype}
+\usepackage{newtxtext,newtxmath}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{hyperref}
+\usepackage[
+  a4paper,
+  margin     = 1.75cm,
+  headheight = 0.00cm,
+  headsep    = 0.00cm,
+  footskip   = 0.75cm
+]{geometry}
+
+%----------- PAGE STYLE -----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[R]{\normalsize Page \thepage\ of \pageref*{LastPage}}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[R]{\normalsize Page \thepage\ of \pageref*{LastPage}}
+  \renewcommand{\headrulewidth}{0cm}
+  \renewcommand{\footrulewidth}{0cm}
+}
+\renewcommand{\headrulewidth}{0cm}
+\renewcommand{\footrulewidth}{0cm}
+\urlstyle{same}
+\hypersetup{hidelinks}
+
+%----------- SPACING AND TABLES -----------
+\renewcommand{\arraystretch}{1.5}
+\setstretch{1.5}
+\setlength{\parskip}{0.20cm}
+\setlength{\tabcolsep}{0.175cm}
+\setlength{\footnotesep}{0.525cm}
+\setlength{\skip\footins}{0.525cm}
+\renewcommand{\footnotesize}{\normalsize}
+
+\begin{document}
+
+\input{Statement_of_Interest_Body_Reza_Aliasgari_Renani}
+
+\end{document}
