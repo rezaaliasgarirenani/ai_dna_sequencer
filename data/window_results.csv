@@ -1,0 +1,6 @@
+window_samples,window_ms,open_pore_samples,strand_samples,other_label_samples,pore_flagged,strand_missed,training_pore_median_adc,training_strand_median_adc,threshold_adc
+1,0.25,31854,355014,93132,32,1,1167.0,564.0,865.5
+16,4.0,31854,355014,93132,58,0,1167.0,564.0,865.5
+64,16.0,31854,355014,93132,133,0,1167.0,564.0,865.5
+128,32.0,31854,355014,93132,268,0,1167.0,564.0,865.5
+512,128.0,31854,355014,93132,1087,371,1167.0,564.0,865.5

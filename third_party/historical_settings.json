@@ -1,0 +1,33 @@
+{
+  "file": "https://s3.amazonaws.com/nanopore-human-wgs/bulkfile/PLSP57501_20170308_FNFAF14035_MN16458_sequencing_run_NOTT_Hum_wh1rs2_60428.fast5",
+  "dataset": "/Meta/User/analysis_conf",
+  "minknow_version": "1.5.0-rc4",
+  "event_detection": {
+    "event_detection_limiter": -1,
+    "long_threshold": 3.78,
+    "long_window_size": 20,
+    "mode": "multittest_continuous",
+    "peak_detector": "highland",
+    "peak_height": 1,
+    "serialise_detected_events": true,
+    "threshold": 4.13,
+    "use_dmean": 0,
+    "window_size": 10
+  },
+  "read_detection": {
+    "break_reads_after_events": 250,
+    "break_reads_after_seconds": 1,
+    "break_reads_on_mux_changes": 1,
+    "look_back": 3,
+    "minimum_delta_mean": 110.0,
+    "mode": "transition"
+  },
+  "classification_strategy": "modal",
+  "selected_classifications": "strand",
+  "example_active_rules": [
+    "pore        =       (local_median,gt,160)&(local_median,lt,280)&(median_sd,gt,0.9)&(median_sd,lt,3)&(local_range,lt,20)",
+    "adapter     =       (median_before,gt,160)&(median_before,lt,280)&(median,lt,120)&(median,gt,50)&(duration,gt,0.05)&(duration,lt,1)&(median_sd,gt,1)&(median_sd,lt,5)&(local_range,lt,75)",
+    "strand      =       (local_median,gt,50)&(local_median,lt,150)&(local_range,gt,16)&(local_range,lt,48)&(local_median_sd,gt,0.9)&(local_median_sd,lt,5)&(duration,gt,1)&(local_median_dwell,lt,0.007)"
+  ],
+  "basecaller_enable": false
+}
